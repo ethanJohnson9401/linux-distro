@@ -1,0 +1,54 @@
+name: Forma Core
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            g++-13 \
+            libyaml-cpp-dev
+
+      - name: Configure
+        env:
+          CC: gcc-13
+          CXX: g++-13
+        run: |
+          cmake -S forma \
+            -B forma/cmake-build-debug \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: |
+          cmake --build forma/cmake-build-debug \
+            --clean-first \
+            --parallel
+
+      - name: Test
+        run: |
+          ctest \
+            --test-dir forma/cmake-build-debug \
+            --output-on-failure
+
+      - name: Check whitespace
+        run: git diff --check
+
+      - name: Check merge markers
+        run: |
+          if git grep -n -E '^<<<<<<<|^>>>>>>>|^=======$'; then
+            echo "Unresolved merge markers found"
+            exit 1
+          fi

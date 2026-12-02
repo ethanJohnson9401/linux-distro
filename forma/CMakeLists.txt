@@ -37,6 +37,8 @@ add_library(forma_core STATIC
         src/action_executor.cpp
         src/memory_backend.cpp
         src/recovery_executor.cpp
+        src/system_inspector.cpp
+        src/system_inspector_formatter.cpp
 )
 
 target_include_directories(forma_core PUBLIC
@@ -456,4 +458,86 @@ target_link_libraries(forma_execution_report_test PRIVATE
 add_test(
         NAME forma_execution_report
         COMMAND forma_execution_report_test
+)
+
+# Unknown final-state recovery regression test
+add_executable(forma_recovery_unknown_state_test
+        tests/recovery_unknown_state_test.cpp
+)
+
+target_link_libraries(forma_recovery_unknown_state_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_recovery_unknown_state
+        COMMAND forma_recovery_unknown_state_test
+)
+
+# Backend partial-write regression test
+add_executable(forma_backend_partial_write_test
+        tests/backend_partial_write_test.cpp
+)
+
+target_link_libraries(forma_backend_partial_write_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_backend_partial_write
+        COMMAND forma_backend_partial_write_test
+)
+
+# Compensation failure regression test
+add_executable(forma_backend_compensation_failure_test
+        tests/backend_compensation_failure_test.cpp
+)
+
+target_link_libraries(
+        forma_backend_compensation_failure_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_backend_compensation_failure
+        COMMAND forma_backend_compensation_failure_test
+)
+
+# Action journal data model tests
+add_executable(forma_action_journal_test
+        tests/action_journal_test.cpp
+)
+
+target_link_libraries(forma_action_journal_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_action_journal
+        COMMAND forma_action_journal_test
+)
+
+# System inspection formatter test
+add_executable(forma_system_inspector_formatter_test
+        tests/system_inspector_formatter_test.cpp
+)
+
+target_link_libraries(
+        forma_system_inspector_formatter_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_system_inspector_formatter
+        COMMAND forma_system_inspector_formatter_test
+)
+
+# System inspection CLI integration test
+add_test(
+        NAME forma_inspect
+        COMMAND forma inspect
+)
+
+set_tests_properties(forma_inspect PROPERTIES
+        PASS_REGULAR_EXPRESSION "Read-only inspection"
 )

@@ -89,7 +89,8 @@ int main() {
             !report.succeeded() ||
             report.requires_attention() ||
             report.actions_completed != 2 ||
-            report.final_state.hostname != "forma-desktop") {
+            !report.final_state_known() ||
+            report.final_state->hostname != "forma-desktop") {
             std::cerr << "Success report incorrect.\n";
             return 1;
         }
@@ -109,7 +110,8 @@ int main() {
                 ExecutionStatus::FailedRecovered ||
             report.succeeded() ||
             report.requires_attention() ||
-            report.final_state.hostname != "pop-os") {
+            !report.final_state_known() ||
+            report.final_state->hostname != "pop-os") {
             std::cerr << "Recovery report incorrect.\n";
             return 1;
         }
@@ -129,7 +131,8 @@ int main() {
                 ExecutionStatus::FailedUnrecovered ||
             report.succeeded() ||
             !report.requires_attention() ||
-            report.final_state.hostname != "forma-test") {
+            !report.final_state_known() ||
+            report.final_state->hostname != "forma-test") {
             std::cerr << "Unrecovered report incorrect.\n";
             return 1;
         }

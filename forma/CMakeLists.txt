@@ -39,6 +39,7 @@ add_library(forma_core STATIC
         src/recovery_executor.cpp
         src/system_inspector.cpp
         src/system_inspector_formatter.cpp
+        src/linux_backend.cpp
 )
 
 target_include_directories(forma_core PUBLIC
@@ -540,4 +541,17 @@ add_test(
 
 set_tests_properties(forma_inspect PROPERTIES
         PASS_REGULAR_EXPRESSION "Read-only inspection"
+)
+
+add_executable(forma_linux_backend_test
+        tests/linux_backend_test.cpp
+)
+
+target_link_libraries(forma_linux_backend_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_linux_backend
+        COMMAND forma_linux_backend_test
 )

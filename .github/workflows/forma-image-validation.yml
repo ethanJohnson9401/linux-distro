@@ -105,7 +105,7 @@ jobs:
           test -n "$code" && test -n "$vars"
           cp "$vars" artifacts/OVMF_VARS.fd
           qemu-system-x86_64 \
-            -machine q35,accel=tcg,thread=multi -cpu max -smp 4 -m 4096 \
+            -machine q35 -accel tcg,thread=multi -cpu max -smp 4 -m 4096 \
             -display none -serial stdio -monitor none -no-reboot \
             -drive if=pflash,format=raw,readonly=on,file="$code" \
             -drive if=pflash,format=raw,file=artifacts/OVMF_VARS.fd \
@@ -117,7 +117,8 @@ jobs:
               && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial.log; then
               break
             fi
-            if ! kill -0 "$qemu_pid" 2>/dev/null; then
+            qemu_state=$(ps -o stat= -p "$qemu_pid" 2>/dev/null || true)
+            if [[ -z "$qemu_state" || "$qemu_state" == Z* ]]; then
               break
             fi
             sleep 5

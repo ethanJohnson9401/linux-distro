@@ -7,7 +7,3 @@ groups = ["wheel"]
 
 [customizations.kernel]
 append = "console=ttyS0,115200n8 systemd.show_status=1"
-
-[[customizations.filesystem]]
-mountpoint = "/"
-minsize = "20 GiB"

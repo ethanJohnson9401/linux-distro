@@ -7,10 +7,21 @@ cp -avf "/ctx/system_files"/. /
 
 ### Install packages
 
-# Packages can be installed from any enabled yum repo on the image.
-# RPMfusion repos are available by default in ublue main images
-# List of rpmfusion packages can be found here:
-# https://mirrors.rpmfusion.org/mirrorlist?path=free/fedora/updates/43/x86_64/repoview/index.html&protocol=https&redirect=1
+# Follow Fedora's maintained KDE environment group, then explicitly select
+# Fedora 44's Plasma Login Manager and core desktop applications.
+dnf -y group install kde-desktop-environment
+dnf -y install \
+    dolphin \
+    konsole \
+    plasma-login-manager \
+    plasma-nm \
+    plasma-pa \
+    kcm-plasmalogin \
+    xdg-desktop-portal-kde
 
-# Keep the preview image intentionally minimal. Add packages and enabled
-# services only when Forma requires and validates them.
+# The immutable image owns these services and boots directly to the desktop.
+systemctl enable NetworkManager.service
+systemctl enable --force plasmalogin.service
+systemctl set-default graphical.target
+
+dnf clean all

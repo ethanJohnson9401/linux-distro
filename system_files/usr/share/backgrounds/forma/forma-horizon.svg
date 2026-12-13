@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101c35"/>
+      <stop offset="0.55" stop-color="#17284a"/>
+      <stop offset="1" stop-color="#253d66"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5be3d3" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#77a9ff" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect width="3840" height="2160" fill="url(#night)"/>
+  <circle cx="3020" cy="520" r="640" fill="#688cf5" opacity="0.12"/>
+  <path d="M0 1550 C760 1360 1120 1900 1920 1640 S3040 1320 3840 1480 V2160 H0Z" fill="url(#ribbon)"/>
+  <path d="M0 1775 C760 1560 1250 2100 2110 1780 S3160 1570 3840 1710 V2160 H0Z" fill="#35c9bd" opacity="0.16"/>
+  <g transform="translate(1920 980)" fill="none" stroke="#d8fff8" stroke-width="22" opacity="0.92">
+    <path d="M0 -118 L112 -53 L112 77 L0 142 L-112 77 L-112 -53Z"/>
+    <path d="M0 -118 V12 L112 77 M0 12 L-112 77 M0 12 L0 142"/>
+  </g>
+  <text x="1920" y="1255" text-anchor="middle" fill="#f3f7ff" font-family="sans-serif" font-size="72" font-weight="500" letter-spacing="18">FORMA</text>
+</svg>

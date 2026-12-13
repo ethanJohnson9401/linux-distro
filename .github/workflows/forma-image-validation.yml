@@ -57,13 +57,22 @@ jobs:
         run: |
           image=localhost/forma-linux:ci
           test "$(sudo podman image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.title" }}')" = "Forma Linux Developer Preview"
-          test "$(sudo podman image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')" = "0.1.0"
+          test "$(sudo podman image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')" = "0.2.0"
           sudo podman run --rm "$image" /bin/sh -ec '
             test -s /usr/share/forma/release
             test -s /etc/motd.d/10-forma
-            grep -q "Forma Linux Developer Preview 0.1" /usr/share/forma/release
+            grep -q "Forma Linux Developer Preview 0.2" /usr/share/forma/release
             grep -q "^ID=fedora$" /etc/os-release
             test -x /usr/bin/bootc
+            rpm -q plasma-desktop plasma-workspace plasma-login-manager \
+              plasma-nm plasma-pa dolphin konsole xdg-desktop-portal-kde
+            test -x /usr/bin/plasmalogin
+            find /usr/share/wayland-sessions -maxdepth 1 -type f \
+              -iname '*plasma*.desktop' -print -quit | grep -q .
+            systemctl get-default | grep -qx graphical.target
+            systemctl is-enabled NetworkManager.service | grep -qx enabled
+            systemctl is-enabled plasmalogin.service | grep -qx enabled
+            test -s /usr/share/backgrounds/forma/forma-horizon.svg
           '
           sudo podman image inspect "$image" > artifacts/image-inspect.json
 
@@ -104,7 +113,8 @@ jobs:
             > artifacts/qemu-serial.log 2>&1 &
           qemu_pid=$!
           for ((attempt = 0; attempt < 72; ++attempt)); do
-            if grep -Eq 'Reached target.*(Multi-User System|Graphical Interface)' artifacts/qemu-serial.log; then
+            if grep -Eq 'Reached target.*Graphical Interface' artifacts/qemu-serial.log \
+              && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial.log; then
               break
             fi
             if ! kill -0 "$qemu_pid" 2>/dev/null; then
@@ -122,10 +132,11 @@ jobs:
           fi
           sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' artifacts/qemu-serial.log > artifacts/qemu-serial-clean.log
           cat artifacts/qemu-serial-clean.log
-          if grep -Eq 'Reached target.*(Multi-User System|Graphical Interface)' artifacts/qemu-serial-clean.log; then
-            echo "Forma reached a systemd boot target under QEMU (QEMU exit: $qemu_status)."
+          if grep -Eq 'Reached target.*Graphical Interface' artifacts/qemu-serial-clean.log \
+            && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial-clean.log; then
+            echo "Forma reached graphical.target and started Plasma Login Manager under QEMU (QEMU exit: $qemu_status)."
           else
-            echo "No systemd boot target was observed (QEMU exit: $qemu_status)." >&2
+            echo "Graphical target or Plasma Login Manager startup was not observed (QEMU exit: $qemu_status)." >&2
             exit 1
           fi
 

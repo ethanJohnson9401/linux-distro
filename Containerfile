@@ -37,8 +37,8 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build.sh
 
 LABEL org.opencontainers.image.title="Forma Linux Developer Preview" \
-      org.opencontainers.image.description="Forma Linux minimal Fedora bootc image" \
-      org.opencontainers.image.version="0.1.0"
+      org.opencontainers.image.description="Forma Linux Fedora bootc image with KDE Plasma" \
+      org.opencontainers.image.version="0.2.0"
 
 RUN test -s /usr/share/forma/release \
     && test -s /etc/motd.d/10-forma

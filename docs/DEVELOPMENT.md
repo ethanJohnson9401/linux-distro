@@ -29,8 +29,7 @@ Forma OCI image with rootful Podman on `ubuntu-24.04`, validates image labels an
 in-image identity files, then creates a QCOW2 with the pinned osbuild
 `image-builder-cli` container. A CI-only blueprint adds a serial kernel console
 and a disposable account. QEMU uses TCG software emulation, a per-run copy of
-UEFI variables, and qcow2 snapshot mode; it expects the serial log to show
-systemd reaching multi-user or graphical target.
+UEFI variables, and qcow2 snapshot mode; it expects the serial log to show systemd reaching `graphical.target` and starting Plasma Login Manager. This is a headless service-start smoke test, not proof of visible UI or interactive login.
 
 The workflow never pushes the image or stores the disk image as an artifact.
 Build/QEMU diagnostics are retained for seven days. The local `dev/windows-laptop`

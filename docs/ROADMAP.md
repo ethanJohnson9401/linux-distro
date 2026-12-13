@@ -12,12 +12,15 @@ Status labels describe evidence: **Implemented** means code/config exists;
 
 ## Operating system preview
 
-1. Build and lint the minimal image on CI or a Linux host with Podman/Docker.
-2. Produce qcow2 via Bootc Image Builder and boot a disposable VM.
-3. Verify persistence, systemd startup, bootc status/update/rollback, and
-   recovery documentation.
-4. Integrate KDE Plasma as a separate, tested image layer and apply Forma
-   branding and accessible default settings.
+- **Verified:** Phase 0.2 Fedora bootc image built in GitHub Actions; QCOW2
+  generated and QEMU TCG reached systemd targets (run 49152404062). This was a
+  boot smoke test without a desktop.
+- **In progress:** Phase 0.3 KDE Plasma image. Build the maintained Fedora KDE
+  environment, start Plasma Login Manager, set graphical boot, validate
+  session/package presence and service startup in the disposable VM.
+- **Next:** capture/inspect graphical output and complete an actual interactive
+  Wayland login in a disposable VM; then verify desktop essentials, persistence,
+  bootc status/update/rollback and recovery documentation.
 
 ## User experience and applications
 

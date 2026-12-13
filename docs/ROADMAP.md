@@ -15,9 +15,10 @@ Status labels describe evidence: **Implemented** means code/config exists;
 - **Verified:** Phase 0.2 Fedora bootc image built in GitHub Actions; QCOW2
   generated and QEMU TCG reached systemd targets (run 49152404062). This was a
   boot smoke test without a desktop.
-- **In progress:** Phase 0.3 KDE Plasma image. Build the maintained Fedora KDE
-  environment, start Plasma Login Manager, set graphical boot, validate
-  session/package presence and service startup in the disposable VM.
+- **In progress:** Phase 0.3 KDE Plasma image. Fedora KDE packages and QCOW2
+  build pass; a QEMU TCG boot starts Plasma Login Manager but has not yet
+  confirmed `graphical.target`. Visible and interactive desktop login remain
+  unverified.
 - **Next:** capture/inspect graphical output and complete an actual interactive
   Wayland login in a disposable VM; then verify desktop essentials, persistence,
   bootc status/update/rollback and recovery documentation.

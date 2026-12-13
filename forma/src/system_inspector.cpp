@@ -65,12 +65,21 @@ namespace forma {
             );
         }
 
+        // Obtain processor details using the dedicated
+        // Linux CPU inspection module.
+        const LinuxCpuInspector cpu_inspector;
+        const CpuInfo cpu_info = cpu_inspector.inspect();
+        const LinuxMemoryInspector memory_inspector;
+        const MemoryInfo memory_info = memory_inspector.inspect();
+
         return SystemInfo{
             .hostname = hostname_buffer.data(),
             .operating_system = read_os_name(),
             .architecture = system_data.machine,
             .kernel = std::string(system_data.sysname) +
-                      " " + system_data.release
+                      " " + system_data.release,
+            .cpu = cpu_info,
+            .memory = memory_info
         };
     }
 

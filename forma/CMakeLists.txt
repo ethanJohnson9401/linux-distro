@@ -39,6 +39,8 @@ add_library(forma_core STATIC
         src/recovery_executor.cpp
         src/system_inspector.cpp
         src/system_inspector_formatter.cpp
+        src/cpu_inspector.cpp
+        src/memory_inspector.cpp
 )
 
 target_include_directories(forma_core PUBLIC
@@ -483,4 +485,37 @@ add_test(
 
 set_tests_properties(forma_inspect PROPERTIES
         PASS_REGULAR_EXPRESSION "Read-only inspection"
+)
+
+# CPU inspection tests
+add_executable(forma_cpu_inspector_test
+        tests/cpu_inspector_test.cpp
+)
+
+target_link_libraries(forma_cpu_inspector_test PRIVATE
+        forma_core
+)
+
+add_test(
+        NAME forma_cpu_inspector
+        COMMAND forma_cpu_inspector_test
+)
+
+# ------------------------------------------------------------
+# CPU inspection CLI integration test
+# ------------------------------------------------------------
+
+add_test(
+        NAME forma_inspect_cpu
+        COMMAND forma inspect
+)
+
+add_executable(forma_memory_inspector_test tests/memory_inspector_test.cpp)
+target_link_libraries(forma_memory_inspector_test PRIVATE forma_core)
+add_test(NAME forma_memory_inspector COMMAND forma_memory_inspector_test)
+add_test(NAME forma_inspect_memory COMMAND forma inspect)
+set_tests_properties(forma_inspect_memory PROPERTIES PASS_REGULAR_EXPRESSION "Total RAM:")
+
+set_tests_properties(forma_inspect_cpu PROPERTIES
+        PASS_REGULAR_EXPRESSION "Logical processors:"
 )

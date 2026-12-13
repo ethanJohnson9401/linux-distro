@@ -4,7 +4,7 @@ COPY build_files /
 COPY system_files /system_files
 
 # Base Image
-FROM ghcr.io/ublue-os/bazzite:stable
+FROM quay.io/fedora/fedora-bootc:44
 ## Other possible base images include:
 # FROM ghcr.io/ublue-os/bazzite:testing
 # FROM ghcr.io/ublue-os/aurora:stable
@@ -35,6 +35,13 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/build.sh
+
+LABEL org.opencontainers.image.title="Forma Linux Developer Preview" \
+      org.opencontainers.image.description="Forma Linux minimal Fedora bootc image" \
+      org.opencontainers.image.version="0.1.0"
+
+RUN test -s /usr/share/forma/release \
+    && test -s /etc/motd.d/10-forma
 
 ### LINTING
 ## Verify final image and contents are correct.

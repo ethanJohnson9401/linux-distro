@@ -18,9 +18,9 @@ Updated: 2026-12-13
 ## Verification
 
 - Current Forma Core build succeeds and all 32/32 CTest tests pass.
-- Workflow YAML parses, `build_files/build.sh` passes `bash -n`, and `git diff --check` passes.
-- The last confirmed OCI/QCOW2/QEMU boot was the Phase 0.2 base image in GitHub Actions [run 49152404062](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49152404062), commit `52a13439fd543b72aea3204b9b81078aaf4752b4`. It reached systemd targets but had no desktop.
-- Phase 0.3 package/content checks and QCOW2 generation passed in CI runs 49154482028, 49156676134, 49159031174, 49162122583, and 49166317345. The last two QEMU boots started NetworkManager and Plasma Login Manager and presented a serial login prompt, but neither emitted a “Reached graphical target” event even when the CI kernel command line explicitly requested `graphical.target`. Run 49166317345 verified the corrected image default-target symlink, but failed only because the VM did not log that target event. The current CI check is narrowed to the verified conditions: the graphical target is requested and Plasma Login Manager starts. No visible graphical login or interactive Wayland login is verified.
+- Workflow YAML and the CI TOML blueprint parse, `build_files/build.sh` passes `bash -n`, and the QEMU PPM validator's four unit cases pass.
+- The Phase 0.2 base image first passed OCI/QCOW2/QEMU boot validation in GitHub Actions [run 49152404062](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49152404062), commit `52a13439fd543b72aea3204b9b81078aaf4752b4`. It reached systemd targets but had no desktop.
+- Phase 0.3 CI run [49169470946](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49169470946) passed all 32 CTest cases, the Fedora bootc OCI build and content checks, QCOW2 generation, and QEMU TCG startup. The VM log contains the requested `graphical.target` kernel argument and reports Plasma Login Manager started. The guest still does not log target completion; this run has no captured display evidence, and visible or interactive login is not verified. The current uncommitted CI change adds a loopback-only VNC display, captures a QEMU HMP screenshot, and checks it is a nonblank PPM image. Its four unit cases and local syntax checks pass; capture behavior still needs CI validation. Earlier runs exposed and fixed QEMU option, Plymouth argument, and Qt Quick TCG issues. Image build/lint currently reports two upstream/runtime-directory warnings.
 
 ## Limitations
 
@@ -30,4 +30,4 @@ Updated: 2026-12-13
 
 ## Next milestone
 
-Run Phase 0.3 CI with the verified startup assertions: image-level graphical default-target symlink, graphical target requested in the disposable VM, and Plasma Login Manager start. Then inspect graphical output and complete an interactive Wayland login in a disposable VM before marking the desktop usable.
+Validate and inspect the captured QEMU VNC framebuffer around Plasma Login Manager startup. Then complete an interactive Wayland login in a disposable VM before marking the desktop usable. Continue to track why systemd does not log graphical-target completion.

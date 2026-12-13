@@ -12,6 +12,7 @@ on:
       - 'disk_config/disk.toml'
       - 'disk_config/ci-boot.toml'
       - '.github/workflows/forma-image-validation.yml'
+      - '.github/scripts/**'
       - 'forma/**'
 
 permissions:
@@ -46,6 +47,9 @@ jobs:
           cmake -S . -B cmake-build-ci -G Ninja
           cmake --build cmake-build-ci --target all
           ctest --test-dir cmake-build-ci --output-on-failure
+
+      - name: Test QEMU screen capture validator
+        run: python3 .github/scripts/validate-qemu-screen.py --self-test
 
       - name: Build Forma bootc OCI image
         run: |
@@ -106,15 +110,23 @@ jobs:
           cp "$vars" artifacts/OVMF_VARS.fd
           qemu-system-x86_64 \
             -machine q35 -accel tcg,thread=multi -cpu max -smp 4 -m 4096 \
-            -display none -serial stdio -monitor none -no-reboot \
+            -display vnc=127.0.0.1:1 -serial stdio \
+            -monitor unix:/tmp/forma-qemu-monitor.sock,server=on,wait=off -no-reboot \
             -drive if=pflash,format=raw,readonly=on,file="$code" \
             -drive if=pflash,format=raw,file=artifacts/OVMF_VARS.fd \
             -drive if=virtio,format=qcow2,file="$qcow2",snapshot=on \
             > artifacts/qemu-serial.log 2>&1 &
           qemu_pid=$!
+          screenshot_status=1
           for ((attempt = 0; attempt < 180; ++attempt)); do
             if grep -Fq 'systemd.unit=graphical.target' artifacts/qemu-serial.log \
               && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial.log; then
+              sleep 3
+              if python3 .github/scripts/validate-qemu-screen.py \
+                --capture /tmp/forma-qemu-monitor.sock \
+                --output artifacts/plasma-login-screen.ppm; then
+                screenshot_status=0
+              fi
               break
             fi
             qemu_state=$(ps -o stat= -p "$qemu_pid" 2>/dev/null || true)
@@ -138,6 +150,10 @@ jobs:
             echo "Forma booted with graphical.target requested and started Plasma Login Manager under QEMU (QEMU exit: $qemu_status)."
           else
             echo "Graphical target request or Plasma Login Manager startup was not observed (QEMU exit: $qemu_status)." >&2
+            exit 1
+          fi
+          if [[ "$screenshot_status" != 0 ]]; then
+            echo "A nonblank QEMU display capture was not produced." >&2
             exit 1
           fi
 

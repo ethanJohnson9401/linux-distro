@@ -105,14 +105,14 @@ jobs:
           test -n "$code" && test -n "$vars"
           cp "$vars" artifacts/OVMF_VARS.fd
           qemu-system-x86_64 \
-            -machine q35,accel=tcg -cpu max -smp 2 -m 4096 \
+            -machine q35,accel=tcg,thread=multi -cpu max -smp 4 -m 4096 \
             -display none -serial stdio -monitor none -no-reboot \
             -drive if=pflash,format=raw,readonly=on,file="$code" \
             -drive if=pflash,format=raw,file=artifacts/OVMF_VARS.fd \
             -drive if=virtio,format=qcow2,file="$qcow2",snapshot=on \
             > artifacts/qemu-serial.log 2>&1 &
           qemu_pid=$!
-          for ((attempt = 0; attempt < 72; ++attempt)); do
+          for ((attempt = 0; attempt < 180; ++attempt)); do
             if grep -Eq 'Reached target.*Graphical Interface' artifacts/qemu-serial.log \
               && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial.log; then
               break

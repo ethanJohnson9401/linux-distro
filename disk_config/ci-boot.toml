@@ -6,4 +6,4 @@ name = "forma-ci"
 groups = ["wheel"]
 
 [customizations.kernel]
-append = "console=ttyS0,115200n8 systemd.show_status=1 systemd.mask=plymouth-start.service,plymouth-quit.service,plymouth-quit-wait.service"
+append = "console=ttyS0,115200n8 systemd.show_status=1 plymouth.enable=0 systemd.mask=plymouth-start.service systemd.mask=plymouth-quit.service systemd.mask=plymouth-quit-wait.service systemd.setenv=QT_QUICK_BACKEND=software"

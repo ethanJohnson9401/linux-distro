@@ -40,7 +40,8 @@ jobs:
       - name: Install image and VM tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes podman qemu-system-x86 qemu-utils ovmf
+          sudo apt-get install --yes cmake ninja-build g++ libyaml-cpp-dev \
+            podman qemu-system-x86 qemu-utils ovmf
           podman --version
           qemu-system-x86_64 --version
           df -h /

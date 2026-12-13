@@ -10,6 +10,7 @@ on:
       - 'build_files/**'
       - 'system_files/**'
       - 'disk_config/disk.toml'
+      - 'disk_config/ci-boot.toml'
       - '.github/workflows/forma-image-validation.yml'
       - 'forma/**'
 

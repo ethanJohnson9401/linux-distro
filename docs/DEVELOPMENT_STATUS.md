@@ -20,16 +20,11 @@ Updated: 2026-12-13
 
 ## Verification
 
-- Last CMake build succeeded and all 32 CTest tests passed after memory
-  inspection was integrated.
-- Docker image build and VM boot have **not** been verified in this WSL
-  environment. Do not describe the current source as a boot-confirmed OS.
-- Static image checks in the Containerfile assert Forma identity files exist;
-  these checks execute only during an image build.
-- Phase 0.2 workflow source has been added to build and inspect the actual OCI
-  image, generate a QCOW2 with osbuild's current Image Builder CLI, and boot it
-  under QEMU TCG with an isolated qcow2 snapshot. The GitHub workflow has not
-  run yet; no OCI build, QCOW2 output, or VM boot is claimed as successful.
+- CMake build succeeded and all 32 CTest tests passed.
+- GitHub Actions run [49152404062](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49152404062), commit `52a13439fd543b72aea3204b9b81078aaf4752b4`, completed successfully on `ubuntu-24.04`.
+- CI built the Forma bootc OCI image, checked Forma identity and metadata, generated a QCOW2 disk image, and booted it under QEMU TCG. The serial console reached systemd's multi-user and graphical targets and displayed the Fedora 44 login prompt. This is a successful boot smoke test; no graphical desktop was tested.
+- CI uploaded build and boot diagnostics as `forma-image-diagnostics-49152404062` (70,848 bytes; expires 2026-12-20). No OS image was published.
+- Docker image build and VM boot remain unavailable in this WSL environment; those validations ran on hosted Linux CI.
 
 ## Current limitations
 
@@ -37,14 +32,8 @@ Updated: 2026-12-13
 - KDE is a candidate only; existing disk configs include KDE/ GNOME variants
   inherited from the image template.
 - Tor Browser provisioning and secure update policy remain unimplemented.
-- Image validation needs a pushed `dev/windows-laptop` commit to trigger CI.
-  Workflow artifact permissions are limited to `contents: read`; no image is
-  published. Logs and diagnostics are retained for seven days.
+- Workflow permissions are read-only for repository contents; it does not publish the image. CI logs and diagnostics are retained for seven days.
 
 ## Next milestone
 
-Push the Phase 0.2 workflow commit to `dev/windows-laptop` and run
-`Forma bootc image validation` from GitHub Actions. Review the OCI metadata
-checks, qcow2 generation, QEMU serial log, and retained diagnostics. Only if
-the workflow observes systemd reaching a boot target should the image be
-described as boot verified. Then begin KDE integration.
+Integrate KDE Plasma for Forma Linux Developer Preview 0.2, then build a graphical image and validate its graphical login in a disposable VM.

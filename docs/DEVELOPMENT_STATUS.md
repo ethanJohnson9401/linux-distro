@@ -26,6 +26,10 @@ Updated: 2026-12-13
   environment. Do not describe the current source as a boot-confirmed OS.
 - Static image checks in the Containerfile assert Forma identity files exist;
   these checks execute only during an image build.
+- Phase 0.2 workflow source has been added to build and inspect the actual OCI
+  image, generate a QCOW2 with osbuild's current Image Builder CLI, and boot it
+  under QEMU TCG with an isolated qcow2 snapshot. The GitHub workflow has not
+  run yet; no OCI build, QCOW2 output, or VM boot is claimed as successful.
 
 ## Current limitations
 
@@ -33,12 +37,14 @@ Updated: 2026-12-13
 - KDE is a candidate only; existing disk configs include KDE/ GNOME variants
   inherited from the image template.
 - Tor Browser provisioning and secure update policy remain unimplemented.
-- Existing Git workspace contains staged and unstaged inspector work. Preserve
-  both layers when preparing a checkpoint.
+- Image validation needs a pushed `dev/windows-laptop` commit to trigger CI.
+  Workflow artifact permissions are limited to `contents: read`; no image is
+  published. Logs and diagnostics are retained for seven days.
 
 ## Next milestone
 
-Build the root Containerfile on a Linux host or CI runner with a working
-container engine. Run image lint, produce a qcow2 with Bootc Image Builder,
-boot it in a disposable VM, and record serial/console evidence. Only after that
-baseline, add and validate the KDE desktop layer.
+Push the Phase 0.2 workflow commit to `dev/windows-laptop` and run
+`Forma bootc image validation` from GitHub Actions. Review the OCI metadata
+checks, qcow2 generation, QEMU serial log, and retained diagnostics. Only if
+the workflow observes systemd reaching a boot target should the image be
+described as boot verified. Then begin KDE integration.

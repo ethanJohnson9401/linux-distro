@@ -1,0 +1,13 @@
+# CI-only account and serial console make boot validation observable.
+# This blueprint is used only to construct a disposable CI qcow2.
+
+[[customizations.user]]
+name = "forma-ci"
+groups = ["wheel"]
+
+[customizations.kernel]
+append = "console=ttyS0,115200n8 systemd.show_status=1"
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "20 GiB"

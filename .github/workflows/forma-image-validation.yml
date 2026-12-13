@@ -1,0 +1,121 @@
+name: Forma bootc image validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev/windows-laptop
+    paths:
+      - 'Containerfile'
+      - 'build_files/**'
+      - 'system_files/**'
+      - 'disk_config/disk.toml'
+      - '.github/workflows/forma-image-validation.yml'
+      - 'forma/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forma-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-boot:
+    # GitHub standard Linux runners support rootful Podman. A disposable
+    # runner plus a snapshot qcow2 prevents writes to persistent host disks.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Configure C++ build and tests
+        working-directory: forma
+        run: |
+          cmake -S . -B cmake-build-ci -G Ninja
+          cmake --build cmake-build-ci --target all
+          ctest --test-dir cmake-build-ci --output-on-failure
+
+      - name: Install image and VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes podman qemu-system-x86 qemu-utils ovmf
+          podman --version
+          qemu-system-x86_64 --version
+          df -h /
+
+      - name: Build Forma bootc OCI image
+        run: |
+          mkdir -p artifacts
+          sudo podman build --format oci --file Containerfile \
+            --tag localhost/forma-linux:ci . 2>&1 | tee artifacts/container-build.log
+
+      - name: Validate image identity and metadata
+        run: |
+          image=localhost/forma-linux:ci
+          test "$(sudo podman image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.title" }}')" = "Forma Linux Developer Preview"
+          test "$(sudo podman image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')" = "0.1.0"
+          sudo podman run --rm "$image" /bin/sh -ec '
+            test -s /usr/share/forma/release
+            test -s /etc/motd.d/10-forma
+            grep -q "Forma Linux Developer Preview 0.1" /usr/share/forma/release
+            grep -q "^ID=fedora$" /etc/os-release
+            test -x /usr/bin/bootc
+          '
+          sudo podman image inspect "$image" > artifacts/image-inspect.json
+
+      - name: Generate QCOW2 with Image Builder
+        run: |
+          mkdir -p output
+          sudo podman pull ghcr.io/osbuild/image-builder-cli:latest@sha256:8f64487df60471e7e3d13393f054a0809efdc61ac34700f8e1e033622bc81673
+          sudo podman run --rm --privileged \
+            --security-opt label=type:unconfined_t \
+            --volume "$PWD/disk_config/ci-boot.toml:/blueprint.toml:ro" \
+            --volume "$PWD/output:/output" \
+            --volume /var/lib/containers/storage:/var/lib/containers/storage \
+            ghcr.io/osbuild/image-builder-cli:latest@sha256:8f64487df60471e7e3d13393f054a0809efdc61ac34700f8e1e033622bc81673 \
+            build --blueprint /blueprint.toml --output-dir /output \
+            --bootc-ref localhost/forma-linux:ci \
+            --bootc-default-fs btrfs qcow2 2>&1 | tee artifacts/image-builder.log
+          qcow2=$(find output -type f -name '*.qcow2' -print -quit)
+          test -n "$qcow2"
+          qemu-img info "$qcow2" | tee artifacts/qcow2-info.txt
+          echo "$qcow2" > artifacts/qcow2-path.txt
+
+      - name: Boot QCOW2 under QEMU software emulation
+        run: |
+          set -euo pipefail
+          qcow2=$(cat artifacts/qcow2-path.txt)
+          code=$(find /usr/share/OVMF -maxdepth 1 -type f \
+            \( -name 'OVMF_CODE_4M.fd' -o -name 'OVMF_CODE.fd' \) -print -quit)
+          vars=$(find /usr/share/OVMF -maxdepth 1 -type f \
+            \( -name 'OVMF_VARS_4M.fd' -o -name 'OVMF_VARS.fd' \) -print -quit)
+          test -n "$code" && test -n "$vars"
+          cp "$vars" artifacts/OVMF_VARS.fd
+          set +e
+          timeout 360s qemu-system-x86_64 \
+            -machine q35,accel=tcg -cpu max -smp 2 -m 4096 \
+            -display none -serial stdio -monitor none -no-reboot \
+            -drive if=pflash,format=raw,readonly=on,file="$code" \
+            -drive if=pflash,format=raw,file=artifacts/OVMF_VARS.fd \
+            -drive if=virtio,format=qcow2,file="$qcow2",snapshot=on \
+            > artifacts/qemu-serial.log 2>&1
+          qemu_status=$?
+          set -e
+          cat artifacts/qemu-serial.log
+          if grep -Eq 'Reached target (Multi-User System|Graphical Interface)' artifacts/qemu-serial.log; then
+            echo "Forma reached a systemd boot target under QEMU."
+          else
+            echo "No systemd boot target was observed (QEMU exit: $qemu_status)." >&2
+            exit 1
+          fi
+
+      - name: Upload build and boot diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: forma-image-diagnostics-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

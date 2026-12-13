@@ -30,13 +30,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Configure C++ build and tests
-        working-directory: forma
-        run: |
-          cmake -S . -B cmake-build-ci -G Ninja
-          cmake --build cmake-build-ci --target all
-          ctest --test-dir cmake-build-ci --output-on-failure
-
       - name: Install image and VM tools
         run: |
           sudo apt-get update
@@ -45,6 +38,13 @@ jobs:
           podman --version
           qemu-system-x86_64 --version
           df -h /
+
+      - name: Configure C++ build and tests
+        working-directory: forma
+        run: |
+          cmake -S . -B cmake-build-ci -G Ninja
+          cmake --build cmake-build-ci --target all
+          ctest --test-dir cmake-build-ci --output-on-failure
 
       - name: Build Forma bootc OCI image
         run: |

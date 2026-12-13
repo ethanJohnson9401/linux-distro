@@ -95,19 +95,35 @@ jobs:
             \( -name 'OVMF_VARS_4M.fd' -o -name 'OVMF_VARS.fd' \) -print -quit)
           test -n "$code" && test -n "$vars"
           cp "$vars" artifacts/OVMF_VARS.fd
-          set +e
-          timeout 360s qemu-system-x86_64 \
+          qemu-system-x86_64 \
             -machine q35,accel=tcg -cpu max -smp 2 -m 4096 \
             -display none -serial stdio -monitor none -no-reboot \
             -drive if=pflash,format=raw,readonly=on,file="$code" \
             -drive if=pflash,format=raw,file=artifacts/OVMF_VARS.fd \
             -drive if=virtio,format=qcow2,file="$qcow2",snapshot=on \
-            > artifacts/qemu-serial.log 2>&1
-          qemu_status=$?
-          set -e
-          cat artifacts/qemu-serial.log
-          if grep -Eq 'Reached target (Multi-User System|Graphical Interface)' artifacts/qemu-serial.log; then
-            echo "Forma reached a systemd boot target under QEMU."
+            > artifacts/qemu-serial.log 2>&1 &
+          qemu_pid=$!
+          for ((attempt = 0; attempt < 72; ++attempt)); do
+            if grep -Eq 'Reached target.*(Multi-User System|Graphical Interface)' artifacts/qemu-serial.log; then
+              break
+            fi
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 5
+          done
+          if kill -0 "$qemu_pid" 2>/dev/null; then
+            kill -TERM "$qemu_pid"
+          fi
+          if wait "$qemu_pid"; then
+            qemu_status=0
+          else
+            qemu_status=$?
+          fi
+          sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' artifacts/qemu-serial.log > artifacts/qemu-serial-clean.log
+          cat artifacts/qemu-serial-clean.log
+          if grep -Eq 'Reached target.*(Multi-User System|Graphical Interface)' artifacts/qemu-serial-clean.log; then
+            echo "Forma reached a systemd boot target under QEMU (QEMU exit: $qemu_status)."
           else
             echo "No systemd boot target was observed (QEMU exit: $qemu_status)." >&2
             exit 1

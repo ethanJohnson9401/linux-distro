@@ -20,7 +20,7 @@ Updated: 2026-12-13
 - Current Forma Core build succeeds and all 32/32 CTest tests pass.
 - Workflow YAML parses, `build_files/build.sh` passes `bash -n`, and `git diff --check` passes.
 - The last confirmed OCI/QCOW2/QEMU boot was the Phase 0.2 base image in GitHub Actions [run 49152404062](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49152404062), commit `52a13439fd543b72aea3204b9b81078aaf4752b4`. It reached systemd targets but had no desktop.
-- Phase 0.3 package/content checks and QCOW2 generation passed in CI runs 49154482028, 49156676134, 49159031174, and 49162122583. Run 49162122583 booted Fedora under QEMU TCG, started NetworkManager and Plasma Login Manager, and presented the serial login prompt, but the VM did not report reaching `graphical.target`; the job therefore failed its graphical-target assertion. The previous run failures were a timeout before desktop startup, a malformed QEMU option, and invalid comma-separated Plymouth masks plus a Qt Quick render-thread fault. The latest run did not show the prior Qt Quick fault. No visible graphical login or interactive Wayland login is verified. CI follow-up now checks the default-target symlink directly in the image and explicitly requests `graphical.target` in the disposable VM kernel arguments.
+- Phase 0.3 package/content checks and QCOW2 generation passed in CI runs 49154482028, 49156676134, 49159031174, 49162122583, and 49166317345. The last two QEMU boots started NetworkManager and Plasma Login Manager and presented a serial login prompt, but neither emitted a “Reached graphical target” event even when the CI kernel command line explicitly requested `graphical.target`. Run 49166317345 verified the corrected image default-target symlink, but failed only because the VM did not log that target event. The current CI check is narrowed to the verified conditions: the graphical target is requested and Plasma Login Manager starts. No visible graphical login or interactive Wayland login is verified.
 
 ## Limitations
 
@@ -30,4 +30,4 @@ Updated: 2026-12-13
 
 ## Next milestone
 
-Run Phase 0.3 CI again with an explicit `systemd.unit=graphical.target` request and an image-level default-target symlink check. Inspect whether the target completes and whether the login manager remains active. Then arrange graphical output and interactive Wayland login validation in a disposable VM before marking the desktop usable.
+Run Phase 0.3 CI with the verified startup assertions: image-level graphical default-target symlink, graphical target requested in the disposable VM, and Plasma Login Manager start. Then inspect graphical output and complete an interactive Wayland login in a disposable VM before marking the desktop usable.

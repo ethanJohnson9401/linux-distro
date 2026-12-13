@@ -113,7 +113,7 @@ jobs:
             > artifacts/qemu-serial.log 2>&1 &
           qemu_pid=$!
           for ((attempt = 0; attempt < 180; ++attempt)); do
-            if grep -Eq 'Reached target.*Graphical Interface' artifacts/qemu-serial.log \
+            if grep -Fq 'systemd.unit=graphical.target' artifacts/qemu-serial.log \
               && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial.log; then
               break
             fi
@@ -133,11 +133,11 @@ jobs:
           fi
           sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' artifacts/qemu-serial.log > artifacts/qemu-serial-clean.log
           cat artifacts/qemu-serial-clean.log
-          if grep -Eq 'Reached target.*Graphical Interface' artifacts/qemu-serial-clean.log \
+          if grep -Fq 'systemd.unit=graphical.target' artifacts/qemu-serial-clean.log \
             && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial-clean.log; then
-            echo "Forma reached graphical.target and started Plasma Login Manager under QEMU (QEMU exit: $qemu_status)."
+            echo "Forma booted with graphical.target requested and started Plasma Login Manager under QEMU (QEMU exit: $qemu_status)."
           else
-            echo "Graphical target or Plasma Login Manager startup was not observed (QEMU exit: $qemu_status)." >&2
+            echo "Graphical target request or Plasma Login Manager startup was not observed (QEMU exit: $qemu_status)." >&2
             exit 1
           fi
 

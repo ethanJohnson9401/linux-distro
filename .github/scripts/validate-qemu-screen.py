@@ -7,6 +7,8 @@ import argparse
 import pathlib
 import socket
 import sys
+import tempfile
+import threading
 import time
 import unittest
 
@@ -102,7 +104,12 @@ def capture_screen(monitor_path: pathlib.Path, output_path: pathlib.Path) -> Non
         connection.close()
 
     if not output_path.is_file():
-        raise RuntimeError("QEMU monitor did not create the requested screen dump")
+        monitor_response = response.decode("utf-8", errors="replace").strip()
+        detail = monitor_response[-500:] if monitor_response else "no monitor response"
+        raise RuntimeError(
+            "QEMU monitor did not create the requested screen dump; "
+            f"monitor response: {detail}"
+        )
     width, height, colors = validate_ppm(output_path.read_bytes())
     print(f"Captured nonblank QEMU display: {width}x{height}, {colors} sampled colors")
 
@@ -125,6 +132,46 @@ class PpmValidationTests(unittest.TestCase):
     def test_rejects_non_binary_ppm(self) -> None:
         with self.assertRaisesRegex(ValueError, "binary P6"):
             validate_ppm(b"P3\n1 1\n255\n0 0 0\n")
+
+    def test_capture_screen_uses_monitor_and_validates_dump(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="forma-screen-test-") as directory:
+            root = pathlib.Path(directory)
+            monitor_path = root / "monitor.sock"
+            output_path = root / "capture.ppm"
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            server.bind(str(monitor_path))
+            server.listen(1)
+            failures: list[str] = []
+
+            def serve_monitor() -> None:
+                try:
+                    connection, _ = server.accept()
+                    with connection:
+                        connection.sendall(b"QEMU monitor\n(qemu) ")
+                        command = bytearray()
+                        while not command.endswith(b"\n"):
+                            command.extend(connection.recv(4096))
+                        command_text = command.decode().strip()
+                        if not command_text.startswith("screendump "):
+                            failures.append(f"unexpected monitor command: {command_text}")
+                        destination = pathlib.Path(command_text.split(" ", 1)[1])
+                        destination.write_bytes(
+                            b"P6\n2 2\n255\n"
+                            + bytes([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
+                        )
+                        connection.sendall(b"wrote screen\n(qemu) ")
+                except OSError as error:
+                    failures.append(str(error))
+                finally:
+                    server.close()
+
+            thread = threading.Thread(target=serve_monitor, daemon=True)
+            thread.start()
+            capture_screen(monitor_path, output_path)
+            thread.join(timeout=2)
+            self.assertFalse(thread.is_alive(), "mock monitor did not finish")
+            self.assertEqual(failures, [])
+            self.assertTrue(output_path.is_file())
 
 
 def main() -> int:

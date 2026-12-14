@@ -117,16 +117,9 @@ jobs:
             -drive if=virtio,format=qcow2,file="$qcow2",snapshot=on \
             > artifacts/qemu-serial.log 2>&1 &
           qemu_pid=$!
-          screenshot_status=1
           for ((attempt = 0; attempt < 180; ++attempt)); do
             if grep -Fq 'systemd.unit=graphical.target' artifacts/qemu-serial.log \
               && grep -Eq 'Started Plasma Login Manager|Started plasmalogin.service' artifacts/qemu-serial.log; then
-              sleep 3
-              if python3 .github/scripts/validate-qemu-screen.py \
-                --capture /tmp/forma-qemu-monitor.sock \
-                --output artifacts/plasma-login-screen.ppm; then
-                screenshot_status=0
-              fi
               break
             fi
             qemu_state=$(ps -o stat= -p "$qemu_pid" 2>/dev/null || true)
@@ -135,6 +128,13 @@ jobs:
             fi
             sleep 5
           done
+          sleep 3
+          screenshot_status=1
+          if python3 .github/scripts/validate-qemu-screen.py \
+            --capture /tmp/forma-qemu-monitor.sock \
+            --output artifacts/plasma-login-screen.ppm; then
+            screenshot_status=0
+          fi
           if kill -0 "$qemu_pid" 2>/dev/null; then
             kill -TERM "$qemu_pid"
           fi

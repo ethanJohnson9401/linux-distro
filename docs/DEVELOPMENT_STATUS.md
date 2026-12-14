@@ -20,7 +20,7 @@ Updated: 2026-12-13
 - Current Forma Core build succeeds and all 32/32 CTest tests pass.
 - Workflow YAML and the CI TOML blueprint parse, `build_files/build.sh` passes `bash -n`, and the QEMU PPM validator's four unit cases pass.
 - The Phase 0.2 base image first passed OCI/QCOW2/QEMU boot validation in GitHub Actions [run 49152404062](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49152404062), commit `52a13439fd543b72aea3204b9b81078aaf4752b4`. It reached systemd targets but had no desktop.
-- Phase 0.3 CI run [49169470946](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49169470946) passed all 32 CTest cases, the Fedora bootc OCI build and content checks, QCOW2 generation, and QEMU TCG startup. The VM log contains the requested `graphical.target` kernel argument and reports Plasma Login Manager started. The guest still does not log target completion; this run has no captured display evidence, and visible or interactive login is not verified. The current uncommitted CI change adds a loopback-only VNC display, captures a QEMU HMP screenshot, and checks it is a nonblank PPM image. Its four unit cases and local syntax checks pass; capture behavior still needs CI validation. Earlier runs exposed and fixed QEMU option, Plymouth argument, and Qt Quick TCG issues. Image build/lint currently reports two upstream/runtime-directory warnings.
+- Phase 0.3 CI run [49169470946](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49169470946) passed all 32 CTest cases, the Fedora bootc OCI build and content checks, QCOW2 generation, and QEMU TCG startup. The VM log contains the requested `graphical.target` kernel argument and reports Plasma Login Manager started. Run [49180355683](https://github.com/ethanJohnson9401/linux-distro/actions/runs/49180355683) passed image construction and reached the same service-start messages, but failed to produce a screenshot because the live serial polling loop did not observe those messages before timing out; the capture helper was consequently never invoked. A follow-up change moves capture after the bounded wait while QEMU is still alive. No visible or interactive login is verified. Earlier runs exposed and fixed QEMU option, Plymouth argument, and Qt Quick TCG issues. Image build/lint reports two runtime-directory warnings.
 
 ## Limitations
 
@@ -30,4 +30,4 @@ Updated: 2026-12-13
 
 ## Next milestone
 
-Validate and inspect the captured QEMU VNC framebuffer around Plasma Login Manager startup. Then complete an interactive Wayland login in a disposable VM before marking the desktop usable. Continue to track why systemd does not log graphical-target completion.
+Get the QEMU VNC framebuffer capture working and inspect its artifact. Then complete an interactive Wayland login in a disposable VM before marking the desktop usable. Continue to track why systemd does not log graphical-target completion.
